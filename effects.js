@@ -9,6 +9,12 @@ const node = (ctx, kind, props = {}) => {
 const db = (v) => 10 ** (v / 20);
 
 const EFFECTS = {
+  pitch: {
+    name: 'JM Pitch',
+    params: [['key', 'Key', 0, 11, 1, 0, '', ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']], ['scale', 'Scale', 0, 2, 1, 1, '', ['Chromatic','Major','Minor']],
+      ['retune', 'Retune speed (0 is robotic)', 0, 400, 5, 80, 'ms'], ['humanize', 'Humanize', 0, 100, 1, 30, '%'], ['strength', 'Correction strength', 0, 100, 1, 100, '%']],
+    make(ctx) { const n = ctx.createGain(); return { input: n, output: n, set() {} }; }, // tuned in pitch.js
+  },
   eq: {
     name: 'JM EQ',
     params: [['cut', 'Low cut', 20, 400, 5, 80, 'Hz'],
@@ -33,7 +39,9 @@ const EFFECTS = {
       input.connect(c).connect(output);
       return { input, output, comp: c, set(s) {
         c.threshold.value = s.threshold; c.ratio.value = s.ratio; c.attack.value = s.attack / 1000;
-        c.release.value = s.release / 1000; output.gain.value = db(s.makeup);
+        c.release.value = s.release / 1000; c.knee.value = 6;
+        // browsers add their own makeup gain; cancel it so only yours applies
+        output.gain.value = db(s.makeup + 0.6 * s.threshold * (1 - 1 / s.ratio));
       } };
     },
   },
@@ -94,7 +102,7 @@ const EFFECTS = {
 const loadedFx = new WeakMap();
 function loadFx(ctx) {
   if (!loadedFx.has(ctx)) {
-    loadedFx.set(ctx, ctx.audioWorklet?.addModule('gate-worklet.js?v=5')
+    loadedFx.set(ctx, ctx.audioWorklet?.addModule('gate-worklet.js?v=6')
       .catch((e) => console.error('JM Clean unavailable', e)) ?? Promise.resolve());
   }
   return loadedFx.get(ctx);

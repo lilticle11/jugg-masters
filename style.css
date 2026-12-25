@@ -159,3 +159,4 @@ dialog#fxDialog { width: 100%; max-width: 520px; max-height: 88dvh; margin: auto
 .curve { width: 100%; background: #000; border-radius: 10px; }
 .head .fx { min-height: 32px; padding: 0 10px; border-color: var(--accent); }
 #fxDialog .param { display: grid; grid-template-columns: 1fr auto; } #fxDialog .param input { grid-column: 1 / -1; width: 100%; margin: 0; }
+#fxDialog select { grid-column: 1 / -1; min-height: 44px; font-size: 16px; }

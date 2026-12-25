@@ -134,7 +134,7 @@ const Engine = {
       const skip = Math.max(0, from - clip.start);
       if (skip >= clip.duration) continue;
       const source = ctx.createBufferSource();
-      source.buffer = clip.buffer;
+      source.buffer = sourceFor(track, clip.buffer);
       source.connect(bus);
       source.start(when + Math.max(0, clip.start - from), clip.offset + skip, clip.duration - skip);
       sources.push(source);
@@ -145,6 +145,7 @@ const Engine = {
   async play() {
     await this.ready();
     await loadFx(this.ctx);
+    await prepareTuning(this.ctx, this.tracks);
     if (this.playing) return;
     // One shared start time keeps every track in sync
     this.startedAt = this.ctx.currentTime + 0.1;
@@ -186,6 +187,7 @@ const Engine = {
     const rate = 44100;
     const offline = new Offline(2, Math.ceil((this.duration + (this.tracks.some((t) => t.effects.length) ? 6 : 0)) * rate), rate);
     await loadFx(offline);
+    await prepareTuning(offline, this.tracks);
     this.tracks.forEach((track) => this.scheduleTrack(offline, track, 0, 0));
     return offline.startRendering();
   },

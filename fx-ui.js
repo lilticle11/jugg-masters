@@ -4,6 +4,7 @@ const clean = () => p('clean'), cut = (hz = 90, hg = 2) => p('eq', { cut: hz, hg
 const comp = (threshold, ratio) => p('comp', { threshold, ratio });
 const verb = (mix, decay = 1.5) => p('reverb', { mix, decay }), echo = (mix) => p('delay', { mix });
 const STARTERS = {
+  'Hard Tune': [p('pitch', { retune: 0, humanize: 0 }), cut(), comp(-22, 4), verb(12)],
   'Natural Vocals': [cut(80, 1), comp(-18, 2), verb(10)],
   'Melodic Rap': [clean(), cut(), comp(-22, 4), echo(18), verb(14)],
   'Clean Lead': [clean(), cut(100, 3), comp(-20, 3), verb(8, 1)],
@@ -70,7 +71,16 @@ function drawEditor(body) {
     el('button', fx.on ? 'On' : 'Bypassed', () => { fx.on = !fx.on; rebuild(); }, fx.on ? 'primary' : '')));
   if (fx.type === 'eq') body.append(canvas);
   if (fx.type === 'comp') body.append(meter);
-  for (const [key, label, min, max, step, , unit] of def.params) {
+  if (fx.type === 'pitch') body.append(el('p', 'For one voice. Always runs before the other plugins. Set your song’s key, then press Play.'));
+  for (const [key, label, min, max, step, , unit, options] of def.params) {
+    if (options) {
+      const pick = el('select');
+      pick.append(...options.map((name, i) => new Option(name, i)));
+      pick.value = s[key];
+      pick.onchange = () => { s[key] = Number(pick.value); rebuild(); };
+      const wrap = el('label', label, null, 'param'); wrap.append(pick); body.append(wrap);
+      continue;
+    }
     const wrap = el('label', label, null, 'param'), out = el('output', `${s[key]} ${unit}`);
     const input = Object.assign(el('input'), { type: 'range', min, max, step });
     input.value = s[key];
@@ -78,9 +88,10 @@ function drawEditor(body) {
       s[key] = Number(input.value); out.textContent = `${s[key]} ${unit}`;
       units.get(fx)?.set(s); markChanged(); curve();
     };
+    if (fx.type === 'pitch') input.onchange = rebuild;
     wrap.append(out, input); body.append(wrap);
   }
-  body.append(row(el('button', 'Reset to default', () => { fx.settings = defaults(fx.type); units.get(fx)?.set(fx.settings); markChanged(); drawFx(); }, 'grow')));
+  body.append(row(el('button', 'Reset to default', () => { fx.settings = defaults(fx.type); units.get(fx)?.set(fx.settings); rebuild(); }, 'grow')));
   function curve() {
     if (fx.type !== 'eq') return;
     const unit = def.make(Engine.context()); unit.set(s);
