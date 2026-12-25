@@ -9,6 +9,11 @@ replacing the old ones, and commit. Wait a few minutes, then reload. Export old 
 
 ## Use it
 
+- The app opens on your **library**. Tap **+** to start a new project.
+- In the studio, **Save** stores the project on this phone. The back arrow returns to the library.
+- Projects live only in this browser. Clearing website data deletes them, and iPhone Safari may
+  also clear them if you don't visit for a while. Export songs you care about.
+
 - The **note +** button (bottom right of the timeline) adds an instrumental track (MP3, WAV, M4A).
 - **+** adds a vocal or instrumental track.
 - Tap a track's name or icon to select it, then tap the red button to record. Tap it again to finish.
@@ -16,12 +21,12 @@ replacing the old ones, and commit. Wait a few minutes, then reload. Export old 
 - Drag the timeline sideways to move through the song. Zoom and mic delay are under the gear.
 - Undo and redo cover takes, imports, edits, and adding or deleting tracks.
 
-Projects are not saved. Export before closing or reloading.
 
 ## Files
 
 index.html (layout), style.css (theme), app.js (screen), engine.js (tracks and mixing),
-recorder.js (mic), effects.js (add effects here), wav.js (export).
+recorder.js (mic),
+storage.js (saved projects), library.js (start screen), effects.js (add effects here), wav.js (export).
 When you change a script, raise the `?v=` number in index.html so phones load the new copy.
 
 ## iPhone checklist

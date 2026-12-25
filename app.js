@@ -13,6 +13,7 @@ const lanes = new Map(); // track id -> canvas
 const peakCache = new WeakMap();
 const undoStack = [];
 const redoStack = [];
+const sourceAudio = new WeakMap(); // decoded buffer -> original file bytes, for saving
 
 const PEAKS_PER_SECOND = 100;
 const COLORS = ['#f4483c', '#b14bff', '#2f95f5', '#14c6d1', '#f25cc1', '#f5a623'];
@@ -61,6 +62,7 @@ const snapshot = () => Engine.tracks.map((track) => ({ track, clips: track.clips
 function checkpoint(state = snapshot()) {
   undoStack.push(state);
   redoStack.length = 0;
+  markChanged();
 }
 
 async function travel(from, to) {
@@ -69,6 +71,7 @@ async function travel(from, to) {
   const wasPlaying = Engine.playing;
   Engine.pause();
   to.push(snapshot());
+  markChanged();
   Engine.tracks = from.pop().map(({ track, clips }) => Object.assign(track, { clips }));
   if (!selected()) selectedId = null;
   renderTracks();
@@ -225,12 +228,13 @@ function mixStrip(track) {
     </div>
     <label class="volume">Vol <input type="range" min="0" max="150"><span></span></label>`;
   const find = (s) => strip.querySelector(s);
-  const changed = () => { Engine.updateGains(take?.track.id); renderTracks(); };
+  const changed = () => { markChanged(); Engine.updateGains(take?.track.id); renderTracks(); };
 
   find('.name').value = track.name;
   find('.name').onchange = (e) => {
     track.name = e.target.value.trim() || track.name;
     e.target.value = track.name;
+    markChanged();
     renderTracks();
   };
 
@@ -315,6 +319,7 @@ function updateUI() {
   $('undoBtn').disabled = busy || importing || !undoStack.length;
   $('redoBtn').disabled = busy || importing || !redoStack.length;
   $('time').textContent = formatTime(songTime());
+  showSaveState();
   drawAll();
 }
 
@@ -413,7 +418,9 @@ async function finishTake() {
   try {
     const blob = await Recorder.stop();
     if (!blob.size) throw new Error('No sound was captured. Check the mic and try again.');
-    const buffer = await Engine.decode(await blob.arrayBuffer());
+    const bytes = await blob.arrayBuffer();
+    const buffer = await Engine.decode(bytes.slice(0));
+    sourceAudio.set(buffer, bytes);
     const delay = Math.max(0, Number($('latency').value) || 0) / 1000;
     if (!Engine.addClip(track, buffer, position - leadIn - delay)) {
       throw new Error('That take was too short to keep.');
@@ -450,9 +457,11 @@ $('fileInput').onchange = async () => {
     const data = await file.arrayBuffer().catch(() => {
       throw new Error('Could not open the file. If it is in iCloud, download it in Files first.');
     });
-    const buffer = await Engine.decode(data).catch(() => {
+    const buffer = await Engine.decode(data.slice(0)).catch(() => {
       throw new Error(`Could not read "${file.name}". Use an unprotected MP3, WAV or M4A.`);
     });
+
+    sourceAudio.set(buffer, data);
 
     let track = Engine.tracks.includes(importTarget) ? importTarget : null;
     if (track?.clips.length && !confirm(`Replace the audio on "${track.name}"?`)) {
@@ -500,6 +509,20 @@ async function exportMix() {
   }
   importing = false;
   updateUI();
+}
+
+// Clears everything before a project is opened or closed
+function resetStudio(tracks) {
+  Engine.stop();
+  Engine.tracks = tracks;
+  Engine.nextId = Math.max(0, ...tracks.map((t) => t.id)) + 1;
+  for (const type of ['vocal', 'beat']) trackCounts[type] = tracks.filter((t) => t.type === type).length;
+  undoStack.length = redoStack.length = 0;
+  selectedId = null;
+  take = null;
+  mixFile = null;
+  $('tracks').replaceChildren();
+  lanes.clear();
 }
 
 /* ---------- Wiring ---------- */
@@ -573,7 +596,7 @@ for (const type of ['touchend', 'click']) {
 
 // Keyboard shortcuts when testing on a computer
 document.addEventListener('keydown', (event) => {
-  if (event.target.matches('input, button') || event.repeat || event.metaKey || event.ctrlKey) return;
+  if (!inStudio() || event.target.matches('input, button') || event.repeat || event.metaKey || event.ctrlKey) return;
   if (event.code === 'Space') { event.preventDefault(); Engine.playing || mode !== 'idle' ? pause() : play(); }
   if (event.code === 'KeyR') record();
 });
@@ -601,7 +624,6 @@ function tick() {
 }
 
 window.addEventListener('resize', drawAll);
-window.addEventListener('beforeunload', (e) => { if (Engine.duration) e.preventDefault(); });
 
 Recorder.setSession('playback');
 try {
@@ -609,5 +631,4 @@ try {
   $('latency').onchange = () => localStorage.setItem('micDelay', $('latency').value);
 } catch { /* storage unavailable */ }
 
-renderTracks();
 tick();

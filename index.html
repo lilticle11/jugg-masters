@@ -5,12 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0c">
   <title>Jugg Masters</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
+  <div id="library" class="screen">
+    <header><h1>JUGG <span>MASTERS</span></h1></header>
+    <h2 class="heading">Projects</h2>
+    <div id="libraryStatus" role="status"></div>
+    <div id="projects"></div>
+    <nav>
+      <button id="libraryBtn" aria-label="Library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M14 5l5 15"/></svg><small>Library</small></button>
+      <button id="newBtn" aria-label="New project">+</button>
+    </nav>
+  </div>
+
+  <div id="studio" class="screen" hidden>
   <header>
+    <button id="backBtn" class="icon" aria-label="Back to library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <input id="projectName" class="name" aria-label="Project name" maxlength="60">
+    <button id="saveBtn">Saved</button>
     <button id="settingsBtn" class="icon" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
-    <h1>JUGG <span>MASTERS</span></h1>
     <button id="exportBtn" class="icon" aria-label="Export WAV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg></button>
     <input id="fileInput" class="offscreen" type="file" tabindex="-1"
            accept="audio/*,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a,.aac">
@@ -42,6 +56,24 @@
       <button id="redoBtn" class="icon" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10"/></svg></button>
     </div>
   </footer>
+
+  </div>
+
+  <dialog id="leaveDialog">
+    <h2>Leave without saving?</h2>
+    <p>Any unsaved progress will be lost.</p>
+    <p id="leaveError"></p>
+    <button id="leaveSave" class="primary">Save</button>
+    <button id="leaveAnyway" class="danger">Leave anyway</button>
+    <button class="close">Keep editing</button>
+  </dialog>
+
+  <dialog id="projectDialog">
+    <h2 id="projectTitle"></h2>
+    <button id="renameProject">Rename</button>
+    <button id="deleteProject" class="danger">Delete</button>
+    <button class="close">Cancel</button>
+  </dialog>
 
   <dialog id="addDialog">
     <h2>New track</h2>
@@ -86,10 +118,12 @@
   </dialog>
 
   <!-- Order matters: each file uses the ones above it -->
-  <script src="effects.js?v=3"></script>
-  <script src="engine.js?v=3"></script>
-  <script src="recorder.js?v=3"></script>
-  <script src="wav.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="effects.js?v=4"></script>
+  <script src="engine.js?v=4"></script>
+  <script src="recorder.js?v=4"></script>
+  <script src="wav.js?v=4"></script>
+  <script src="storage.js?v=4"></script>
+  <script src="app.js?v=4"></script>
+  <script src="library.js?v=4"></script>
 </body>
 </html>
