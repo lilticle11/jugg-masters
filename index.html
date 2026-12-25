@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jugg Masters</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>JUGG <span>MASTERS</span></h1>
+    <div class="transport">
+      <button id="playBtn" title="Play / Pause (Space)">▶ Play</button>
+      <button id="stopBtn" title="Stop">■ Stop</button>
+      <button id="recordBtn" class="record" title="Record (R)">● Record</button>
+      <output id="time">0:00.0</output>
+    </div>
+    <div class="actions">
+      <label class="button" for="fileInput">Import beat</label>
+      <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden>
+      <button id="exportBtn" class="primary">Export WAV</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <label>Zoom <input id="zoom" type="range" min="10" max="200" value="50"></label>
+    <label title="Moves new recordings earlier to cancel microphone delay">
+      Mic delay fix <input id="latency" type="number" min="0" max="500" step="5" value="100"> ms
+    </label>
+    <span id="status" role="status">Import an instrumental to start. Use headphones when recording.</span>
+  </div>
+
+  <main id="scroller">
+    <div id="timeline">
+      <div class="row ruler-row">
+        <div class="panel">Tracks</div>
+        <div id="ruler" class="lane"></div>
+      </div>
+      <div id="tracks"></div>
+      <div id="empty">No tracks yet. Import a beat or hit Record.</div>
+      <div id="playhead"></div>
+    </div>
+  </main>
+
+  <!-- Order matters: each file uses the ones above it -->
+  <script src="effects.js"></script>
+  <script src="engine.js"></script>
+  <script src="recorder.js"></script>
+  <script src="wav.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
