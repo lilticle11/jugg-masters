@@ -144,6 +144,7 @@ const Engine = {
 
   async play() {
     await this.ready();
+    await loadFx(this.ctx);
     if (this.playing) return;
     // One shared start time keeps every track in sync
     this.startedAt = this.ctx.currentTime + 0.1;
@@ -183,7 +184,8 @@ const Engine = {
   async renderMix() {
     const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const rate = 44100;
-    const offline = new Offline(2, Math.ceil(this.duration * rate), rate);
+    const offline = new Offline(2, Math.ceil((this.duration + (this.tracks.some((t) => t.effects.length) ? 6 : 0)) * rate), rate);
+    await loadFx(offline);
     this.tracks.forEach((track) => this.scheduleTrack(offline, track, 0, 0));
     return offline.startRendering();
   },

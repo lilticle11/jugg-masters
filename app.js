@@ -200,6 +200,11 @@ function createRow(track) {
   find('.title span').textContent = track.name;
   find('.chip').textContent = track.muted ? 'Muted'
     : track.solo ? 'Solo' : `Mix ${Math.round(track.volume * 100)}%`;
+  const fx = document.createElement('button');
+  fx.className = 'fx';
+  fx.textContent = track.effects.length ? `FX ${track.effects.length}` : 'FX';
+  fx.onclick = () => openFx(track);
+  find('.info').append(fx);
   find('.arm').onclick = find('.title').onclick = () => { selectedId = track.id; renderTracks(); };
   find('.chip').onclick = () => openTrack(track);
   makeScrubbable(find('.lane'));

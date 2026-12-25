@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0c">
   <title>Jugg Masters</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <div id="library" class="screen">
@@ -117,13 +117,20 @@
     <button id="closeExport">Done</button>
   </dialog>
 
+  <dialog id="fxDialog">
+    <div id="fxBody"></div>
+    <button id="fxPlay">Play / Pause</button>
+    <button class="close primary">Done</button>
+  </dialog>
+
   <!-- Order matters: each file uses the ones above it -->
-  <script src="effects.js?v=4"></script>
-  <script src="engine.js?v=4"></script>
-  <script src="recorder.js?v=4"></script>
-  <script src="wav.js?v=4"></script>
-  <script src="storage.js?v=4"></script>
-  <script src="app.js?v=4"></script>
-  <script src="library.js?v=4"></script>
+  <script src="effects.js?v=5"></script>
+  <script src="engine.js?v=5"></script>
+  <script src="recorder.js?v=5"></script>
+  <script src="wav.js?v=5"></script>
+  <script src="storage.js?v=5"></script>
+  <script src="app.js?v=5"></script>
+  <script src="library.js?v=5"></script>
+  <script src="fx-ui.js?v=5"></script>
 </body>
 </html>
