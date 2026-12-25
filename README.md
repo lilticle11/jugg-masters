@@ -9,11 +9,12 @@ replacing the old ones, and commit. Wait a few minutes, then reload. Export old 
 
 ## Use it
 
-- **Import Beat** adds an instrumental track (MP3, WAV, M4A).
-- **+ Add Track** adds a vocal or instrumental track.
-- **Select to record** chooses the track, then tap ●. Tap ● again (or Stop / Pause) to finish.
-- Recording over existing audio replaces only the overlapping part. **••• → Undo last take** reverts it.
-- **•••** also has nudge, import, clear and delete. Tap a name to rename. Tap a waveform to seek.
+- The **note +** button (bottom right of the timeline) adds an instrumental track (MP3, WAV, M4A).
+- **+** adds a vocal or instrumental track.
+- Tap a track's name or icon to select it, then tap the red button to record. Tap it again to finish.
+- The **Mix** button on a track has volume, mute, solo, rename, nudge, import, clear and delete.
+- Drag the timeline sideways to move through the song. Zoom and mic delay are under the gear.
+- Undo and redo cover takes, imports, edits, and adding or deleting tracks.
 
 Projects are not saved. Export before closing or reloading.
 

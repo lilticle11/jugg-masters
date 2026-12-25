@@ -1,7 +1,7 @@
 /*
  * ENGINE: tracks, playback and mixing. No page code here.
  *
- * track = { id, name, type: 'vocal'|'beat', clips, history, volume, muted, solo, effects }
+ * track = { id, name, type: 'vocal'|'beat', clips, volume, muted, solo, effects }
  * clip  = { buffer, start, offset, duration }   (all times in seconds)
  */
 const Engine = {
@@ -57,7 +57,7 @@ const Engine = {
 
   addTrack(type, name) {
     const track = {
-      id: this.nextId++, type, name, clips: [], history: [],
+      id: this.nextId++, type, name, clips: [],
       volume: 0.8, muted: false, solo: false, effects: [],
     };
     this.tracks.push(track);
@@ -87,7 +87,6 @@ const Engine = {
         kept.push({ ...old, start: old.start + cut, offset: old.offset + cut, duration: old.duration - cut });
       }
     }
-    track.history.push(track.clips);
     track.clips = [...kept, clip];
     return clip;
   },

@@ -5,44 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0c">
   <title>Jugg Masters</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <header>
+    <button id="settingsBtn" class="icon" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
     <h1>JUGG <span>MASTERS</span></h1>
-    <div class="header-buttons">
-      <button id="importBtn">Import Beat</button>
-      <button id="exportBtn">Export WAV</button>
-    </div>
+    <button id="exportBtn" class="icon" aria-label="Export WAV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg></button>
     <input id="fileInput" class="offscreen" type="file" tabindex="-1"
            accept="audio/*,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a,.aac">
   </header>
 
-  <main>
-    <div id="tracks"></div>
-    <button id="addBtn" class="add">+ Add Track</button>
-    <details>
-      <summary>Recording settings &amp; tips</summary>
-      <label>Mic delay fix (ms)
-        <input id="latency" type="number" inputmode="numeric" min="0" max="500" step="10" value="100">
-      </label>
-      <p>Wear headphones. Higher delay fix moves new takes earlier.</p>
-    </details>
-  </main>
+  <div class="ruler-row">
+    <output id="time">00:00.0</output>
+    <canvas id="ruler" class="scrub"></canvas>
+  </div>
+
+  <div id="stage">
+    <main>
+      <div id="tracks"></div>
+      <button id="addBtn" aria-label="Add track">+</button>
+    </main>
+    <div id="playhead"></div>
+    <button id="importBtn" aria-label="Import beat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="18" r="3"/><path d="M11 18V6l6-2M18 12v7M14.5 15.5h7"/></svg></button>
+  </div>
 
   <footer>
-    <div id="status" role="status">Import a beat, or tap ● to record.</div>
-    <div class="time-row">
-      <output id="time">0:00.0</output>
-      <input id="seek" type="range" min="0" max="8" step="0.01" value="0" aria-label="Song position">
-      <output id="length">0:00.0</output>
-    </div>
+    <div id="status" role="status">Tap the note button to import a beat, or ● to record.</div>
     <div class="transport">
-      <button id="restartBtn" aria-label="Restart">⏮&#xFE0E;<small>Restart</small></button>
-      <button id="playBtn" aria-label="Play">▶&#xFE0E;<small>Play</small></button>
-      <button id="recordBtn" class="record" aria-label="Record">●<small>Record</small></button>
-      <button id="pauseBtn" aria-label="Pause">❚❚<small>Pause</small></button>
-      <button id="stopBtn" aria-label="Stop">■<small>Stop</small></button>
+      <button id="mixerBtn" class="icon" aria-label="Mixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 9h4M10 15h4M17 8h4"/></svg></button>
+      <button id="undoBtn" class="icon" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10"/></svg></button>
+      <button id="restartBtn" class="icon" aria-label="Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M19 5v14L8 12z"/><path d="M5 5v14"/></svg></button>
+      <button id="recordBtn" aria-label="Record"></button>
+      <button id="playBtn" class="icon" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill play-shape" d="M7 4l13 8-13 8z"/><path class="pause-shape" d="M8 5v14M16 5v14"/></svg></button>
+      <button id="stopBtn" class="icon" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="fill" x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+      <button id="redoBtn" class="icon" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10"/></svg></button>
     </div>
   </footer>
 
@@ -53,6 +50,34 @@
     <button data-type="">Cancel</button>
   </dialog>
 
+  <dialog id="trackDialog">
+    <div id="trackMix"></div>
+    <div class="tools">
+      <button id="earlierBtn">◀ Nudge 50 ms</button>
+      <button id="laterBtn">Nudge 50 ms ▶</button>
+      <button id="loadBtn">Import audio</button>
+      <button id="clearBtn">Clear audio</button>
+    </div>
+    <button id="deleteBtn" class="danger">Delete track</button>
+    <button class="close primary">Done</button>
+  </dialog>
+
+  <dialog id="mixerDialog">
+    <h2>Mixer</h2>
+    <div id="mixerList"></div>
+    <button class="close primary">Done</button>
+  </dialog>
+
+  <dialog id="settingsDialog">
+    <h2>Settings</h2>
+    <label>Timeline zoom <input id="zoom" type="range" min="10" max="200" value="50"></label>
+    <label>Mic delay fix (ms)
+      <input id="latency" type="number" inputmode="numeric" min="0" max="500" step="10" value="100">
+    </label>
+    <p>Wear headphones. A higher delay fix moves new takes earlier. Drag the timeline to move through the song.</p>
+    <button class="close primary">Done</button>
+  </dialog>
+
   <dialog id="exportDialog">
     <h2>Your mix is ready</h2>
     <button id="shareBtn" class="primary">Share / Save to Files</button>
@@ -61,10 +86,10 @@
   </dialog>
 
   <!-- Order matters: each file uses the ones above it -->
-  <script src="effects.js?v=2"></script>
-  <script src="engine.js?v=2"></script>
-  <script src="recorder.js?v=2"></script>
-  <script src="wav.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="effects.js?v=3"></script>
+  <script src="engine.js?v=3"></script>
+  <script src="recorder.js?v=3"></script>
+  <script src="wav.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
