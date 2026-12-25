@@ -1,43 +1,35 @@
 # Jugg Masters
 
-A small browser DAW. No installs, no build step.
+A mobile multitrack recorder. Plain HTML, CSS and JavaScript; works on GitHub Pages.
 
-## Run it (computer)
+## Update your repository
 
-1. Unzip and open a terminal in the `jugg-masters` folder.
-2. Run `python3 -m http.server 8000` (on Windows: `py -m http.server 8000`).
-3. Open http://localhost:8000 in Chrome, Edge, Firefox or Safari and allow the microphone.
-
-Double-clicking `index.html` may work, but browsers handle the mic more reliably on localhost.
-To use it on a phone, upload the folder to an https host such as GitHub Pages or Netlify.
+Upload all files from this folder to the top level of your repository (Add file → Upload files),
+replacing the old ones, and commit. Wait a few minutes, then reload. Export old work first.
 
 ## Use it
 
-1. **Import beat**
-2. Put on headphones (otherwise the mic records the beat too)
-3. **Record**, then **End take**
-4. Drag clips to line them up, set volumes, mute (M) or solo (S)
-5. **Export WAV**
+- **Import Beat** adds an instrumental track (MP3, WAV, M4A).
+- **+ Add Track** adds a vocal or instrumental track.
+- **Select to record** chooses the track, then tap ●. Tap ● again (or Stop / Pause) to finish.
+- Recording over existing audio replaces only the overlapping part. **••• → Undo last take** reverts it.
+- **•••** also has nudge, import, clear and delete. Tap a name to rename. Tap a waveform to seek.
 
-Shortcuts: Space = play/pause, R = record.
-
-If vocals sound late, raise **Mic delay fix**; if early, lower it. It applies to new takes.
+Projects are not saved. Export before closing or reloading.
 
 ## Files
 
-| File | What it does |
-|---|---|
-| index.html | Page layout |
-| style.css | Look and theme (colors at the top) |
-| app.js | Buttons and timeline |
-| engine.js | Tracks, playback, mixdown |
-| recorder.js | Microphone |
-| effects.js | Where new effects and presets go |
-| wav.js | WAV export |
+index.html (layout), style.css (theme), app.js (screen), engine.js (tracks and mixing),
+recorder.js (mic), effects.js (add effects here), wav.js (export).
+When you change a script, raise the `?v=` number in index.html so phones load the new copy.
 
-## Current limits
+## iPhone checklist
 
-- Projects are not saved; export before closing the page.
-- No clip trimming, undo or effects yet.
-- Auto-Tune will need an AudioWorklet (pitch detection and shifting), which requires
-  localhost or https. It is a bigger step than reverb or EQ.
+1. Import an MP3, WAV and M4A from Files, including one from iCloud Drive.
+2. Allow the mic; also try denying it and check the message.
+3. With wired headphones, clap along to a beat. Play back and adjust Mic delay fix.
+4. Record on two tracks and play everything together.
+5. Try with the silent switch on, and with Bluetooth headphones.
+6. Lock the phone mid-recording and take a call; check the app recovers.
+7. Export, then save to Files and play the WAV.
+8. Try a full-length song with 6+ tracks.

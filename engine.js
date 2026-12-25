@@ -1,29 +1,63 @@
 /*
- * ENGINE: holds the tracks and handles playback and mixing. No page code here.
+ * ENGINE: tracks, playback and mixing. No page code here.
  *
- * A track is { id, name, buffer, start, volume, muted, solo, effects }.
- * `start` is in seconds. It can be slightly negative after latency
- * correction, which simply skips the beginning of that clip.
+ * track = { id, name, type: 'vocal'|'beat', clips, history, volume, muted, solo, effects }
+ * clip  = { buffer, start, offset, duration }   (all times in seconds)
  */
 const Engine = {
   ctx: null,
   tracks: [],
   playing: false,
-  position: 0,      // playhead (seconds) while not playing
+  position: 0,      // playhead while not playing
   startedAt: 0,     // audio-clock time when playback began
-  nodes: new Map(), // track id -> { source, gain }
+  nodes: new Map(), // track id -> { gain, sources }
   nextId: 1,
 
-  // Browsers only allow audio after a click, so create the context lazily.
-  async init() {
-    this.ctx ??= new (window.AudioContext || window.webkitAudioContext)();
-    if (this.ctx.state !== 'running') await this.ctx.resume();
+  context() {
+    if (!this.ctx || this.ctx.state === 'closed') {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) throw new Error('This browser does not support Web Audio.');
+      this.ctx = new AudioCtx();
+    }
     return this.ctx;
   },
 
-  addTrack(name, buffer, start = 0) {
+  // iOS only starts audio from inside a tap. Call this directly in tap handlers.
+  // It must NOT be awaited: outside a tap, resume() may never finish.
+  unlock() {
+    const ctx = this.context();
+    if (ctx.state === 'running') return;
+    ctx.resume().catch(() => {});
+    const silent = ctx.createBufferSource();
+    silent.buffer = ctx.createBuffer(1, 1, 22050);
+    silent.connect(ctx.destination);
+    silent.start();
+  },
+
+  // Waits (with a time limit) for the context to be running
+  async ready() {
+    const ctx = this.context();
+    for (let i = 0; i < 40 && ctx.state !== 'running'; i++) {
+      ctx.resume().catch(() => {});
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    if (ctx.state !== 'running') throw new Error('Audio is paused by the phone. Tap Play again.');
+  },
+
+  // Works on a suspended context, so it is safe outside a tap
+  decode(arrayBuffer) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Reading the audio took too long.')), 60000);
+      const done = (fn) => (value) => { clearTimeout(timer); fn(value); };
+      // Callback form also covers older Safari
+      const promise = this.context().decodeAudioData(arrayBuffer, done(resolve), done(reject));
+      promise?.catch(() => {});
+    });
+  },
+
+  addTrack(type, name) {
     const track = {
-      id: this.nextId++, name, buffer, start,
+      id: this.nextId++, type, name, clips: [], history: [],
       volume: 0.8, muted: false, solo: false, effects: [],
     };
     this.tracks.push(track);
@@ -31,12 +65,44 @@ const Engine = {
   },
 
   removeTrack(id) {
-    this.stopSource(id);
+    this.stopTrack(id);
     this.tracks = this.tracks.filter((t) => t.id !== id);
   },
 
+  // Adds audio to a track. Like a real DAW "punch-in", it replaces
+  // whatever it overlaps and keeps the rest.
+  addClip(track, buffer, start) {
+    const offset = Math.max(0, -start);
+    const clip = { buffer, start: Math.max(0, start), offset, duration: buffer.duration - offset };
+    if (clip.duration <= 0) return null;
+    const end = clip.start + clip.duration;
+    const kept = [];
+    for (const old of track.clips) {
+      const oldEnd = old.start + old.duration;
+      if (old.start < clip.start) {
+        kept.push({ ...old, duration: Math.min(oldEnd, clip.start) - old.start });
+      }
+      if (oldEnd > end) {
+        const cut = Math.max(0, end - old.start);
+        kept.push({ ...old, start: old.start + cut, offset: old.offset + cut, duration: old.duration - cut });
+      }
+    }
+    track.history.push(track.clips);
+    track.clips = [...kept, clip];
+    return clip;
+  },
+
+  // Moves all audio on a track earlier (negative) or later
+  nudge(track, seconds) {
+    track.clips = track.clips.map((clip) => {
+      const start = clip.start + seconds;
+      const trim = Math.max(0, -start);
+      return { ...clip, start: Math.max(0, start), offset: clip.offset + trim, duration: clip.duration - trim };
+    }).filter((clip) => clip.duration > 0);
+  },
+
   get duration() {
-    return Math.max(0, ...this.tracks.map((t) => t.start + t.buffer.duration));
+    return Math.max(0, ...this.tracks.flatMap((t) => t.clips.map((c) => c.start + c.duration)));
   },
 
   get currentTime() {
@@ -44,51 +110,54 @@ const Engine = {
     return this.position + Math.max(0, this.ctx.currentTime - this.startedAt);
   },
 
-  // Volume after mute and solo are applied
   gainFor(track) {
     const anySolo = this.tracks.some((t) => t.solo);
     return track.muted || (anySolo && !track.solo) ? 0 : track.volume;
   },
 
-  updateGains() {
+  updateGains(silentId) {
     for (const track of this.tracks) {
       const node = this.nodes.get(track.id);
-      if (node) node.gain.gain.value = this.gainFor(track);
+      if (node) node.gain.gain.value = track.id === silentId ? 0 : this.gainFor(track);
     }
   },
 
-  // Shared by live playback and export. `when` is on the context's clock,
-  // `from` is the timeline position to start at.
+  // Used by live playback and export
   scheduleTrack(ctx, track, when, from) {
-    const offset = Math.max(0, from - track.start);
-    if (offset >= track.buffer.duration) return null;
-
-    const source = ctx.createBufferSource();
-    source.buffer = track.buffer;
+    const bus = ctx.createGain();
     const gain = ctx.createGain();
     gain.gain.value = this.gainFor(track);
-
-    buildEffectChain(ctx, track, source).connect(gain);
+    buildEffectChain(ctx, track, bus).connect(gain);
     gain.connect(ctx.destination);
-    source.start(when + Math.max(0, track.start - from), offset);
-    return { source, gain };
+
+    const sources = [];
+    for (const clip of track.clips) {
+      const skip = Math.max(0, from - clip.start);
+      if (skip >= clip.duration) continue;
+      const source = ctx.createBufferSource();
+      source.buffer = clip.buffer;
+      source.connect(bus);
+      source.start(when + Math.max(0, clip.start - from), clip.offset + skip, clip.duration - skip);
+      sources.push(source);
+    }
+    return { gain, sources };
   },
 
   async play() {
-    await this.init();
+    await this.ready();
     if (this.playing) return;
-    this.startedAt = this.ctx.currentTime + 0.05; // small buffer so tracks start together
+    // One shared start time keeps every track in sync
+    this.startedAt = this.ctx.currentTime + 0.1;
     this.playing = true;
     for (const track of this.tracks) {
-      const node = this.scheduleTrack(this.ctx, track, this.startedAt, this.position);
-      if (node) this.nodes.set(track.id, node);
+      this.nodes.set(track.id, this.scheduleTrack(this.ctx, track, this.startedAt, this.position));
     }
   },
 
-  stopSource(id) {
+  stopTrack(id) {
     const node = this.nodes.get(id);
     if (!node) return;
-    node.source.stop();
+    node.sources.forEach((s) => s.stop());
     node.gain.disconnect();
     this.nodes.delete(id);
   },
@@ -97,7 +166,7 @@ const Engine = {
     if (!this.playing) return;
     this.position = this.currentTime;
     this.playing = false;
-    [...this.nodes.keys()].forEach((id) => this.stopSource(id));
+    [...this.nodes.keys()].forEach((id) => this.stopTrack(id));
   },
 
   stop() {
@@ -112,10 +181,10 @@ const Engine = {
     if (wasPlaying) await this.play();
   },
 
-  // Renders the whole mix faster than real time
   async renderMix() {
-    const rate = this.ctx.sampleRate;
-    const offline = new OfflineAudioContext(2, Math.ceil(this.duration * rate), rate);
+    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const rate = 44100;
+    const offline = new Offline(2, Math.ceil(this.duration * rate), rate);
     this.tracks.forEach((track) => this.scheduleTrack(offline, track, 0, 0));
     return offline.startRendering();
   },

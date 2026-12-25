@@ -1,12 +1,10 @@
 /*
  * EFFECTS: the place to add reverb, delay, EQ, Auto-Tune and presets.
  *
- * Every track plays through:  source -> [effects] -> volume -> output
- * Live playback AND WAV export both call buildEffectChain(), so anything
- * you add here is heard in both.
+ * Every track plays through:  clips -> [effects] -> volume -> output
+ * Live playback AND WAV export both use buildEffectChain().
  *
- * An effect is a function (audioContext, settings) that returns
- * { input, output } made of Web Audio nodes. Example:
+ * An effect is a function (audioContext, settings) returning { input, output }:
  *
  *   EFFECTS.lowCut = (ctx, settings) => {
  *     const filter = ctx.createBiquadFilter();
@@ -15,14 +13,10 @@
  *     return { input: filter, output: filter };
  *   };
  *
- * Then switch it on for a track:
- *   track.effects.push({ type: 'lowCut', settings: { frequency: 100 } });
- *
- * A preset is just a saved list of those objects.
+ * Switch it on with: track.effects.push({ type: 'lowCut', settings: {} });
  */
 const EFFECTS = {};
 
-// Connects `source` through the track's effects and returns the last node.
 function buildEffectChain(ctx, track, source) {
   return track.effects.reduce((previous, { type, settings }) => {
     const effect = EFFECTS[type](ctx, settings);

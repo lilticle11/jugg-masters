@@ -2,51 +2,69 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0c">
   <title>Jugg Masters</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <header>
     <h1>JUGG <span>MASTERS</span></h1>
-    <div class="transport">
-      <button id="playBtn" title="Play / Pause (Space)">▶ Play</button>
-      <button id="stopBtn" title="Stop">■ Stop</button>
-      <button id="recordBtn" class="record" title="Record (R)">● Record</button>
-      <output id="time">0:00.0</output>
+    <div class="header-buttons">
+      <button id="importBtn">Import Beat</button>
+      <button id="exportBtn">Export WAV</button>
     </div>
-    <div class="actions">
-      <label class="button" for="fileInput">Import beat</label>
-      <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden>
-      <button id="exportBtn" class="primary">Export WAV</button>
-    </div>
+    <input id="fileInput" class="offscreen" type="file" tabindex="-1"
+           accept="audio/*,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a,.aac">
   </header>
 
-  <div class="toolbar">
-    <label>Zoom <input id="zoom" type="range" min="10" max="200" value="50"></label>
-    <label title="Moves new recordings earlier to cancel microphone delay">
-      Mic delay fix <input id="latency" type="number" min="0" max="500" step="5" value="100"> ms
-    </label>
-    <span id="status" role="status">Import an instrumental to start. Use headphones when recording.</span>
-  </div>
-
-  <main id="scroller">
-    <div id="timeline">
-      <div class="row ruler-row">
-        <div class="panel">Tracks</div>
-        <div id="ruler" class="lane"></div>
-      </div>
-      <div id="tracks"></div>
-      <div id="empty">No tracks yet. Import a beat or hit Record.</div>
-      <div id="playhead"></div>
-    </div>
+  <main>
+    <div id="tracks"></div>
+    <button id="addBtn" class="add">+ Add Track</button>
+    <details>
+      <summary>Recording settings &amp; tips</summary>
+      <label>Mic delay fix (ms)
+        <input id="latency" type="number" inputmode="numeric" min="0" max="500" step="10" value="100">
+      </label>
+      <p>Wear headphones. Higher delay fix moves new takes earlier.</p>
+    </details>
   </main>
 
+  <footer>
+    <div id="status" role="status">Import a beat, or tap ● to record.</div>
+    <div class="time-row">
+      <output id="time">0:00.0</output>
+      <input id="seek" type="range" min="0" max="8" step="0.01" value="0" aria-label="Song position">
+      <output id="length">0:00.0</output>
+    </div>
+    <div class="transport">
+      <button id="restartBtn" aria-label="Restart">⏮&#xFE0E;<small>Restart</small></button>
+      <button id="playBtn" aria-label="Play">▶&#xFE0E;<small>Play</small></button>
+      <button id="recordBtn" class="record" aria-label="Record">●<small>Record</small></button>
+      <button id="pauseBtn" aria-label="Pause">❚❚<small>Pause</small></button>
+      <button id="stopBtn" aria-label="Stop">■<small>Stop</small></button>
+    </div>
+  </footer>
+
+  <dialog id="addDialog">
+    <h2>New track</h2>
+    <button data-type="vocal">Vocal track</button>
+    <button data-type="beat">Instrumental track</button>
+    <button data-type="">Cancel</button>
+  </dialog>
+
+  <dialog id="exportDialog">
+    <h2>Your mix is ready</h2>
+    <button id="shareBtn" class="primary">Share / Save to Files</button>
+    <a id="downloadLink" class="button" download="jugg-masters-mix.wav">Download WAV</a>
+    <button id="closeExport">Done</button>
+  </dialog>
+
   <!-- Order matters: each file uses the ones above it -->
-  <script src="effects.js"></script>
-  <script src="engine.js"></script>
-  <script src="recorder.js"></script>
-  <script src="wav.js"></script>
-  <script src="app.js"></script>
+  <script src="effects.js?v=2"></script>
+  <script src="engine.js?v=2"></script>
+  <script src="recorder.js?v=2"></script>
+  <script src="wav.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
